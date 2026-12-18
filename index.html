@@ -70,6 +70,8 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 .re.yes{background:var(--yolk);color:#1d1512}
 .re.maybe{border:1px solid var(--mute);color:var(--mute)}
 .re.no{background:var(--ink);color:var(--bg)}
+.re.must{background:var(--red);color:#fff}
+.re.meh{border:1px dashed var(--mute);color:var(--mute)}
 .meta{font-size:14px;color:var(--mute)}
 .star{color:var(--gold);font-weight:700}
 .last{margin:0;font-size:15px}
@@ -107,11 +109,14 @@ legend{font-size:14px;color:var(--mute);padding:0 6px}
 .stars{display:flex;gap:4px}
 .stars button{flex:1;padding:0;font-size:22px;color:var(--line)}
 .stars button.on{color:var(--gold);border-color:var(--gold)}
-.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.seg button{padding:0 6px;font-size:15px}
+.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.seg button{padding:0 2px;font-size:14px;letter-spacing:-.02em;white-space:nowrap}
 .seg button[aria-pressed=true][data-r=yes]{background:var(--yolk);border-color:var(--yolk);color:#1d1512}
 .seg button[aria-pressed=true][data-r=maybe]{background:var(--card);border-color:var(--mute)}
 .seg button[aria-pressed=true][data-r=no]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.seg button[aria-pressed=true][data-r=must]{background:var(--red);border-color:var(--red);color:#fff}
+.seg button[aria-pressed=true][data-r=meh]{background:var(--card);border:1.5px dashed var(--mute)}
+.seg-end{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:4px}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}
 .pgrid div{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--line)}
 .pgrid img{width:100%;height:100%;object-fit:cover;display:block}
@@ -168,8 +173,10 @@ legend{font-size:14px;color:var(--mute);padding:0 6px}
     </select>
     <select id="rf" aria-label="재주문 여부">
       <option value="all">재주문: 전체</option>
+      <option value="must">무조건 또 시킬 곳</option>
       <option value="yes">또 시킬 곳</option>
       <option value="maybe">고민 중</option>
+      <option value="meh">웬만하면 안 시킬 곳</option>
       <option value="no">안 시킬 곳</option>
     </select>
     <div class="chips" id="pchips"></div>
@@ -218,10 +225,13 @@ legend{font-size:14px;color:var(--mute);padding:0 6px}
       <div>
         <div class="hint" style="margin-bottom:6px">다시 시킬까요? <span id="o-sugg"></span></div>
         <div class="seg" id="o-reo">
-          <button type="button" data-r="yes" aria-pressed="false">또 시킬래요</button>
-          <button type="button" data-r="maybe" aria-pressed="false">고민 중</button>
-          <button type="button" data-r="no" aria-pressed="false">안 시킬래요</button>
+          <button type="button" data-r="must" aria-pressed="false" aria-label="무조건 또 시킬래요">무조건</button>
+          <button type="button" data-r="yes" aria-pressed="false" aria-label="또 시킬래요">또 시킴</button>
+          <button type="button" data-r="maybe" aria-pressed="false" aria-label="고민 중">고민 중</button>
+          <button type="button" data-r="meh" aria-pressed="false" aria-label="웬만하면 안 시킬래요">글쎄</button>
+          <button type="button" data-r="no" aria-pressed="false" aria-label="안 시킬래요">안 시킴</button>
         </div>
+        <div class="seg-end"><span>꼭 또 시킬래요</span><span>다신 안 시켜요</span></div>
       </div>
       <label>한줄평<textarea id="o-memo" placeholder="양, 맛, 배달 시간, 포장 상태 등"></textarea></label>
     </div>
@@ -249,8 +259,10 @@ legend{font-size:14px;color:var(--mute);padding:0 6px}
       <label>재주문 여부
         <select id="s-status">
           <option value="">자동 (최근 주문 기준)</option>
+          <option value="must">무조건 또 시킬래요</option>
           <option value="yes">또 시킬래요</option>
           <option value="maybe">고민 중</option>
+          <option value="meh">웬만하면 안 시킬래요</option>
           <option value="no">안 시킬래요 (추천에서 빼기)</option>
         </select>
       </label>
@@ -327,9 +339,11 @@ function guessCat(...texts){
   for(const [c,kw] of Object.entries(CAT_KW)){let sc=0;for(const k of kw){let i=-1;while((i=t.indexOf(k,i+1))>=0)sc+=k.length}if(sc>top){top=sc;best=c}}
   return best;
 }
-const RE={yes:'또 시킬래요',maybe:'고민 중',no:'안 시킬래요'};
-const REB={yes:'재주문 O',maybe:'고민 중',no:'재주문 X'};
-const sugg=r=>r>=4?'yes':r===3?'maybe':r?'no':'';
+/* 재주문 의사 5단계. 예전 3단계(yes·maybe·no) 기록도 같은 값으로 그대로 읽힘 */
+const RE_KEYS=['must','yes','maybe','meh','no'];
+const RE={must:'무조건 또 시킬래요',yes:'또 시킬래요',maybe:'고민 중',meh:'웬만하면 안 시킬래요',no:'안 시킬래요'};
+const REB={must:'재주문 ◎',yes:'재주문 O',maybe:'고민 중',meh:'재주문 △',no:'재주문 X'};
+const sugg=r=>r>=5?'must':r===4?'yes':r===3?'maybe':r===2?'meh':r?'no':'';
 const platOf=u=>{u=String(u||'').toLowerCase();return u.includes('baemin')?'baemin':u.includes('coupang')?'coupang':u.includes('ddangyo')?'ddangyo':'etc'};
 
 let S=null,sample=null;
@@ -413,7 +427,7 @@ function renderHero(ix){
   const mo=[...orders.values()].filter(o=>(o.date||'').startsWith(m));
   $('#f-cnt').textContent=mo.length+'회';
   $('#f-sum').textContent=won(mo.reduce((a,o)=>a+(Number(o.total)||0),0));
-  $('#f-st').textContent=[...ix.values()].filter(x=>x.status==='yes').length+'곳';
+  $('#f-st').textContent=[...ix.values()].filter(x=>x.status==='yes'||x.status==='must').length+'곳';
   $('#h-title').textContent=`${Number(m.slice(5))}월의 배달`;
 }
 function renderChips(){
@@ -444,7 +458,7 @@ function storeCard(s,x){
     </div></article>`;
 }
 function renderStores(ix){
-  const sort=$('#sort').value,rank={yes:0,'':1,maybe:2,no:3};
+  const sort=$('#sort').value,rank={must:0,yes:1,'':2,maybe:3,meh:4,no:5};
   const list=[...stores.values()].filter(s=>matches(s,ix.get(s.id)));
   list.sort((a,b)=>{const A=ix.get(a.id),B=ix.get(b.id);
     if((A.status==='no')!==(B.status==='no'))return A.status==='no'?1:-1;
@@ -491,14 +505,14 @@ function renderStats(ix){
   const tmx=Math.max(1,...top.map(v=>v.x.count));
   const pc={},cc={};for(const o of all){const s=stores.get(o.storeId);const p=s?.platform||'etc',c=s?.category||'기타';pc[p]=(pc[p]||0)+1;cc[c]=(cc[c]||0)+1}
   const cl=Object.entries(cc).sort((a,b)=>b[1]-a[1]).slice(0,6),cmx=Math.max(1,...cl.map(c=>c[1]));
-  const rc={yes:0,maybe:0,no:0};for(const x of ix.values())if(x.status)rc[x.status]++;
-  const rt=Math.max(1,rc.yes+rc.maybe+rc.no);
+  const rc={must:0,yes:0,maybe:0,meh:0,no:0};for(const x of ix.values())if(x.status)rc[x.status]++;
+  const rt=Math.max(1,RE_KEYS.reduce((a,k)=>a+rc[k],0));
   const rated=all.filter(o=>o.rating);
   return `<div class="stat">
     <section><h2>월별 지출</h2>${ms.map((x,i)=>`<div class="bar${i===5?' cur':''}"><span>${Number(x.m.slice(5))}월</span><i style="width:${x.s/mx*100}%"></i><em>${won(x.s)} · ${x.n}회</em></div>`).join('')}
       <p class="hint" style="margin-top:10px">전체 ${all.length}회 · 평균 ${won(all.reduce((a,o)=>a+(Number(o.total)||0),0)/all.length)}${rated.length?` · 평균 평점 ★ ${(rated.reduce((a,o)=>a+o.rating,0)/rated.length).toFixed(1)}`:''}</p></section>
     <section><h2>많이 시킨 가게</h2>${top.map(v=>`<div class="bar"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(v.s.name)}</span><i style="width:${v.x.count/tmx*100}%"></i><em>${v.x.count}회${v.x.avg?` · ★${v.x.avg.toFixed(1)}`:''}</em></div>`).join('')}</section>
-    <section><h2>재주문 판단</h2>${['yes','maybe','no'].map(k=>`<div class="bar"><span>${REB[k]}</span><i style="width:${rc[k]/rt*100}%;background:${k==='yes'?'var(--yolk)':k==='no'?'var(--ink)':'var(--mute)'}"></i><em>${rc[k]}곳</em></div>`).join('')}</section>
+    <section><h2>재주문 판단</h2>${RE_KEYS.map(k=>`<div class="bar"><span>${REB[k]}</span><i style="width:${rc[k]/rt*100}%;background:${k==='must'?'var(--red)':k==='yes'?'var(--yolk)':k==='no'?'var(--ink)':'var(--mute)'}${k==='meh'?';opacity:.5':''}"></i><em>${rc[k]}곳</em></div>`).join('')}</section>
     <section><h2>종류별</h2>${cl.map(([c,n])=>`<div class="bar"><span>${esc(c)}</span><i style="width:${n/cmx*100}%"></i><em>${n}회</em></div>`).join('')}</section>
     <section><h2>플랫폼별</h2>${Object.entries(pc).sort((a,b)=>b[1]-a[1]).map(([p,n])=>`<div class="bar"><span>${esc((PLAT[p]||PLAT.etc).n)}</span><i style="width:${n/all.length*100}%;background:${(PLAT[p]||PLAT.etc).c}"></i><em>${Math.round(n/all.length*100)}% · ${n}회</em></div>`).join('')}</section>
   </div>`;
@@ -685,7 +699,7 @@ function renderPick(){
   $('#pk-cats').innerHTML=cats.map(c=>`<button type="button" data-c="${esc(c)}" aria-pressed="${pickCat===c}">${c==='all'?'아무거나':esc(c)}</button>`).join('');
   const pool=ok.filter(s=>pickCat==='all'||(s.category||'기타')===pickCat);
   if(!pool.length){$('#pk-out').innerHTML='<p class="hint">고를 가게가 없어요. 주문을 먼저 기록해주세요.</p>';return}
-  const w=pool.map(s=>{const x=ix.get(s.id);return (x.avg||3)**2*(x.status==='maybe'?.4:x.status==='yes'?1.3:1)});
+  const w=pool.map(s=>{const x=ix.get(s.id);return (x.avg||3)**2*({must:1.6,yes:1.3,maybe:.4,meh:.15}[x.status]??1)});
   let r=Math.random()*w.reduce((a,b)=>a+b,0),i=0;
   while(r>w[i]&&i<pool.length-1)r-=w[i++];
   const s=pool[i],x=ix.get(s.id),p=PLAT[s.platform]||PLAT.etc;

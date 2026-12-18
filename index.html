@@ -178,7 +178,7 @@ legend{font-size:14px;color:var(--mute);padding:0 6px}
 </main>
 
 <dialog id="od">
-  <form id="of" method="dialog">
+  <form id="of" method="dialog" novalidate>
     <div class="dh"><h2 id="od-t">주문 기록</h2><button type="button" data-close>닫기</button></div>
     <div class="db">
       <div id="shotbox" hidden>
@@ -206,8 +206,8 @@ legend{font-size:14px;color:var(--mute);padding:0 6px}
         <button type="button" id="o-additem" style="margin-top:6px">+ 메뉴 추가</button>
       </div>
       <div class="two">
-        <label>배달비<input id="o-fee" type="number" inputmode="numeric" min="0" step="100"></label>
-        <label>총 결제금액<input id="o-total" type="number" inputmode="numeric" min="0" step="100"></label>
+        <label>배달비<input id="o-fee" inputmode="numeric" placeholder="0"></label>
+        <label>총 결제금액<input id="o-total" inputmode="numeric" placeholder="0"></label>
       </div>
       <div id="phbox" hidden>
         <div class="hint" style="margin-bottom:6px">음식 사진</div>
@@ -235,7 +235,7 @@ legend{font-size:14px;color:var(--mute);padding:0 6px}
 </dialog>
 
 <dialog id="sd">
-  <form id="sf" method="dialog">
+  <form id="sf" method="dialog" novalidate>
     <div class="dh"><h2 id="sd-t">가게</h2><button type="button" data-close>닫기</button></div>
     <div class="db">
       <div class="two">
@@ -301,6 +301,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+const num=v=>Number(String(v??'').replace(/[^\d]/g,''))||0;
 const won=n=>Math.round(Number(n)||0).toLocaleString('ko-KR')+'원';
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const okUrl=u=>/^https:\/\//i.test(String(u||''));
@@ -526,7 +527,7 @@ function storeOptions(sel){
 }
 function itemRow(it={}){
   const d=document.createElement('div');d.className='item';
-  d.innerHTML=`<input placeholder="메뉴 이름" aria-label="메뉴 이름"><input type="number" inputmode="numeric" min="0" step="100" placeholder="가격" aria-label="가격"><select aria-label="메뉴 평점"><option value="0">평점</option>${[5,4,3,2,1].map(n=>`<option value="${n}">★ ${n}</option>`).join('')}</select><button type="button" aria-label="메뉴 삭제">✕</button>`;
+  d.innerHTML=`<input placeholder="메뉴 이름" aria-label="메뉴 이름"><input inputmode="numeric" placeholder="가격" aria-label="가격"><select aria-label="메뉴 평점"><option value="0">평점</option>${[5,4,3,2,1].map(n=>`<option value="${n}">★ ${n}</option>`).join('')}</select><button type="button" aria-label="메뉴 삭제">✕</button>`;
   const [n,p,r]=d.querySelectorAll('input,select');
   n.value=it.name||'';p.value=it.price||'';r.value=String(it.rating||0);
   $('#o-items').append(d);
@@ -541,7 +542,7 @@ function setStars(n){
 function setReo(v,touched){reo=v;if(touched!==undefined)reoTouched=touched;for(const b of $('#o-reo').children)b.setAttribute('aria-pressed',b.dataset.r===reo)}
 function calcTotal(){
   if(totalTouched)return;
-  const s=[...$('#o-items').children].reduce((a,d)=>a+(Number(d.children[1].value)||0),0)+(Number($('#o-fee').value)||0);
+  const s=[...$('#o-items').children].reduce((a,d)=>a+num(d.children[1].value),0)+num($('#o-fee').value);
   $('#o-total').value=s||'';
 }
 function openOrder(o={},opt={}){
@@ -566,8 +567,8 @@ function openOrder(o={},opt={}){
 function readOrder(){
   return{storeId:$('#o-store').value,newName:$('#o-name').value.trim(),newPlat:$('#o-plat').value,newUrl:$('#o-url').value.trim(),newCat:$('#o-cat').value,
     date:$('#o-date').value,
-    items:[...$('#o-items').children].map(d=>({name:d.children[0].value.trim(),price:Number(d.children[1].value)||0,rating:Number(d.children[2].value)||0})).filter(i=>i.name||i.price),
-    fee:Number($('#o-fee').value)||0,total:Number($('#o-total').value)||0,totalTouched,rating,reorder:reo,memo:$('#o-memo').value.trim()};
+    items:[...$('#o-items').children].map(d=>({name:d.children[0].value.trim(),price:num(d.children[1].value),rating:Number(d.children[2].value)||0})).filter(i=>i.name||i.price),
+    fee:num($('#o-fee').value),total:num($('#o-total').value),totalTouched,rating,reorder:reo,memo:$('#o-memo').value.trim()};
 }
 function applyPaste(){
   const t=$('#o-paste').value;const m=t.match(/https:\/\/\S+/i);

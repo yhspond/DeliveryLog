@@ -305,12 +305,12 @@ const num=v=>Number(String(v??'').replace(/[^\d]/g,''))||0;
 const won=n=>Math.round(Number(n)||0).toLocaleString('ko-KR')+'원';
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const okUrl=u=>/^https:\/\//i.test(String(u||''));
-const PLAT={baemin:{n:'배민',c:'#1fa9a4'},coupang:{n:'쿠팡이츠',c:'#1e7fd6'},yogiyo:{n:'요기요',c:'#e6004a'},etc:{n:'기타',c:'#857a75'}};
+const PLAT={baemin:{n:'배민',c:'#1fa9a4'},coupang:{n:'쿠팡이츠',c:'#1e7fd6'},ddangyo:{n:'땡겨요',c:'#f26b1d'},etc:{n:'기타',c:'#857a75'}};
 const CATS=['치킨','피자','한식','중식','일식','분식','양식','패스트푸드','카페·디저트','야식','기타'];
 const RE={yes:'또 시킬래요',maybe:'고민 중',no:'안 시킬래요'};
 const REB={yes:'재주문 O',maybe:'고민 중',no:'재주문 X'};
 const sugg=r=>r>=4?'yes':r===3?'maybe':r?'no':'';
-const platOf=u=>{u=String(u||'').toLowerCase();return u.includes('baemin')?'baemin':u.includes('coupang')?'coupang':u.includes('yogiyo')?'yogiyo':'etc'};
+const platOf=u=>{u=String(u||'').toLowerCase();return u.includes('baemin')?'baemin':u.includes('coupang')?'coupang':u.includes('ddangyo')?'ddangyo':'etc'};
 
 let S=null,sample=null;
 const stores=new Map(),orders=new Map(),urlCache=new Map();
@@ -326,7 +326,7 @@ for(const s of ['#o-plat','#s-plat'])opts($(s),platOpts);
 for(const s of ['#o-cat','#s-cat'])opts($(s),CATS.map(c=>[c,c]),'기타');
 
 /* ---------- storage: Claude(db+assets) or this phone(localStorage+IndexedDB) ---------- */
-function applyDocs(col,list){const m=col==='stores'?stores:orders;m.clear();for(const [id,v] of list)m.set(id,{...v,id})}
+function applyDocs(col,list){const m=col==='stores'?stores:orders;m.clear();for(const [id,v] of list)m.set(id,col==='stores'&&(!PLAT[v.platform]||v.platform==='etc')?{...v,id,platform:platOf(v.url)}:{...v,id})}
 function cloudBackend(db,assets){
   return{kind:'cloud',photos:!!assets,
     set:(c,id,v)=>db.doc(c+'/'+id).set(v),
@@ -573,7 +573,7 @@ function readOrder(){
 function applyPaste(){
   const t=$('#o-paste').value;const m=t.match(/https:\/\/\S+/i);
   if(m){$('#o-url').value=m[0];$('#o-plat').value=platOf(m[0])}
-  const rest=t.replace(/https?:\/\/\S+/ig,'').replace(/\[[^\]]*\]|배달의민족|쿠팡이츠|요기요|에서 주문하세요!?|가게 공유/g,' ').replace(/\s+/g,' ').trim();
+  const rest=t.replace(/https?:\/\/\S+/ig,'').replace(/\[[^\]]*\]|배달의민족|쿠팡이츠|땡겨요|에서 주문하세요!?|가게 공유/g,' ').replace(/\s+/g,' ').trim();
   if(rest&&!$('#o-name').value)$('#o-name').value=rest.slice(0,40);
 }
 let saving=false;
@@ -672,9 +672,9 @@ async function readShots(list){
   const msg=$('#shotmsg');msg.textContent=`스크린샷 ${files.length}장을 읽는 중… (10~20초 걸려요)`;
   try{
     const imgs=await Promise.all(files.map(f=>shrink(f,2200,.85)));
-    const r=await sample.json(`이미지 ${imgs.length}장은 한국 배달앱(배달의민족, 쿠팡이츠, 요기요 등)의 주문 내역·주문 상세·영수증 화면이다. 여러 장이면 하나의 주문을 스크롤하며 나눠 캡처한 것이니, 모두 합쳐 주문 하나로 정리하라. 여러 장에 겹쳐 보이는 같은 메뉴는 한 번만 넣는다.
+    const r=await sample.json(`이미지 ${imgs.length}장은 한국 배달앱(배달의민족, 쿠팡이츠, 땡겨요 등)의 주문 내역·주문 상세·영수증 화면이다. 여러 장이면 하나의 주문을 스크롤하며 나눠 캡처한 것이니, 모두 합쳐 주문 하나로 정리하라. 여러 장에 겹쳐 보이는 같은 메뉴는 한 번만 넣는다.
 아래 JSON 하나만 반환하라.
-{"store":"가게 이름","platform":"baemin|coupang|yogiyo|etc","date":"YYYY-MM-DD (연도가 없으면 ${today().slice(0,4)}년, 날짜가 없으면 빈 문자열)","items":[{"name":"메뉴 이름(수량이 2 이상이면 ' x2'처럼 붙이고 옵션은 괄호로 짧게)","price":그 줄의 금액 숫자}],"fee":배달팁 숫자,"total":최종 결제금액 숫자}
+{"store":"가게 이름","platform":"baemin|coupang|ddangyo|etc","date":"YYYY-MM-DD (연도가 없으면 ${today().slice(0,4)}년, 날짜가 없으면 빈 문자열)","items":[{"name":"메뉴 이름(수량이 2 이상이면 ' x2'처럼 붙이고 옵션은 괄호로 짧게)","price":그 줄의 금액 숫자}],"fee":배달팁 숫자,"total":최종 결제금액 숫자}
 읽을 수 없는 값은 빈 문자열이나 0으로 둔다. 할인·쿠폰·포인트는 items에 넣지 않는다.`,{images:imgs,modelTier:'default'});
     if(!r||typeof r!=='object')throw new Error('결과 없음');
     const name=String(r.store||'').trim();

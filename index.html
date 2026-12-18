@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>배달 기록</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="배달 기록">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#e5332a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="claude:search" content="배달 주문해서 먹은 가게와 메뉴, 음식 사진을 기록하고 평점과 재주문 여부를 남기는 개인 배달 일지 앱입니다. 가게별 평균 평점, 주문 횟수, 지난 메뉴를 보고 배달앱 가게 링크를 바로 열거나 같은 메뉴로 다시 기록할 수 있습니다. 주문내역 스크린샷 여러 장을 한 번에 읽어 자동으로 채우고, 다시 안 시킬 가게를 빼고 오늘 뭐 먹을지 골라주며 월별 지출 통계를 보여줍니다. 빨간 띠 헤더에 사진 카드 목록이 있는 맛집 노트, 배달 다이어리 형태입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#16100e);--ink:light-dark(#1d1512,#f7eeea);--mute:light-dark(#6f625d,#b7a9a3);
+--card:light-dark(#fff6f2,#221916);--line:light-dark(#f0e1db,#3a2c27);
+--red:light-dark(#e5332a,#b9241c);--yolk:#ffc531;--field:light-dark(#fff,#1c1412);--gold:light-dark(#d99a00,#ffc531)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Do Hyeon","Noto Sans KR",sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button,.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--field);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:var(--ink);font-weight:500;white-space:nowrap}
+button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,img:focus-visible{outline:3px solid var(--yolk);outline-offset:2px}
+.pri{background:var(--red);border-color:var(--red);color:#fff}
+.yolk{background:var(--yolk);border-color:var(--yolk);color:#1d1512}
+input,select,textarea{min-height:44px;width:100%;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--field)}
+textarea{min-height:72px;resize:vertical}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.wrap{max-width:1040px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+claude-header{display:flex;align-items:center;gap:8px;padding:8px max(4vw,16px);padding-top:max(8px,env(safe-area-inset-top,0px));background:var(--red);color:#fff;--claude-color:#fff;--claude-background:transparent}
+claude-header b{font-family:"Do Hyeon",sans-serif;font-weight:400;font-size:22px;margin-inline-end:auto}
+claude-header button{background:transparent;border-color:#ffffff66;color:#fff;padding:0 12px}
+.hero{background:var(--red);color:#fff;padding-block:12px 28px}
+.hero h1{font-size:clamp(32px,6vw,48px)}
+.hero p{margin:6px 0 18px;opacity:.9}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.figs div{border-top:2px solid #ffffff55;padding-top:8px}
+.figs b{display:block;font-family:"Do Hyeon",sans-serif;font-weight:400;font-size:clamp(20px,6.5vw,40px);line-height:1.1;white-space:nowrap}
+.figs b.y{color:var(--yolk)}
+.figs span{font-size:14px;opacity:.9}
+.heroacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.ghost{background:transparent;color:#fff;border-color:#ffffff88}
+.tabs{display:flex;gap:4px;border-bottom:1.5px solid var(--line);margin-top:16px;overflow-x:auto}
+.tabs button{border:0;border-radius:0;background:none;border-bottom:3px solid transparent;color:var(--mute)}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--red)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.tools input{flex:1 1 200px;width:auto}
+.tools select{width:auto}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{min-height:36px;padding:0 12px;border-radius:99px;font-size:14px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px;margin-bottom:40px}
+.card{background:var(--card);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.card.no{opacity:.55}
+.cover{margin:-16px -16px 6px;aspect-ratio:16/9;background:var(--line)}
+.cover img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
+.card h3{font-size:26px}
+.tag{display:flex;gap:6px;flex-wrap:wrap;font-size:13px;align-items:center}
+.plat{color:#fff;background:var(--c);border-radius:6px;padding:1px 8px;font-weight:700}
+.cat{border:1px solid var(--line);border-radius:6px;padding:0 8px;color:var(--mute)}
+.re{border-radius:6px;padding:0 8px;font-weight:700}
+.re.yes{background:var(--yolk);color:#1d1512}
+.re.maybe{border:1px solid var(--mute);color:var(--mute)}
+.re.no{background:var(--ink);color:var(--bg)}
+.meta{font-size:14px;color:var(--mute)}
+.star{color:var(--gold);font-weight:700}
+.last{margin:0;font-size:15px}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:8px}
+.acts>*{flex:1 1 auto}
+.empty{text-align:center;padding:48px 16px;color:var(--mute)}
+.empty h2{font-size:30px;color:var(--ink);margin-bottom:8px}
+.month{font-family:"Do Hyeon",sans-serif;font-size:22px;margin:20px 0 6px;display:flex;justify-content:space-between}
+.month span{color:var(--mute);font-family:"Noto Sans KR",sans-serif;font-size:14px}
+.orow{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.orow:hover{background:var(--card)}
+.orow .d{font-size:14px;color:var(--mute)}
+.orow .n{font-weight:700}
+.orow .m{font-size:14px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.orow .t{text-align:end;font-size:14px}
+.thumbs{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
+.thumbs img{width:48px;height:48px;border-radius:8px;object-fit:cover;background:var(--line);cursor:zoom-in}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px;margin:16px 0 40px}
+.stat h2{font-size:26px;margin-bottom:12px}
+.bar{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:8px;align-items:center;margin:6px 0;font-size:14px}
+.bar i{display:block;height:22px;border-radius:6px;background:var(--red)}
+.bar.cur i{background:var(--yolk)}
+.bar em{font-style:normal;color:var(--mute)}
+dialog{border:0;border-radius:20px;padding:0;width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0008}
+.dh{position:sticky;top:0;background:var(--red);color:#fff;padding:14px 18px;display:flex;align-items:center;gap:8px;z-index:1}
+.dh h2{font-size:26px;margin-inline-end:auto}
+.dh button{background:transparent;border-color:#ffffff66;color:#fff}
+.db{padding:16px 18px;display:grid;gap:12px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+fieldset{border:1.5px dashed var(--line);border-radius:14px;padding:12px;margin:0;display:grid;gap:10px}
+legend{font-size:14px;color:var(--mute);padding:0 6px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) 96px 76px 44px;gap:6px}
+.item button{padding:0}
+.stars{display:flex;gap:4px}
+.stars button{flex:1;padding:0;font-size:22px;color:var(--line)}
+.stars button.on{color:var(--gold);border-color:var(--gold)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg button{padding:0 6px;font-size:15px}
+.seg button[aria-pressed=true][data-r=yes]{background:var(--yolk);border-color:var(--yolk);color:#1d1512}
+.seg button[aria-pressed=true][data-r=maybe]{background:var(--card);border-color:var(--mute)}
+.seg button[aria-pressed=true][data-r=no]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}
+.pgrid div{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--line)}
+.pgrid img{width:100%;height:100%;object-fit:cover;display:block}
+.pgrid button{position:absolute;top:4px;right:4px;min-height:28px;width:28px;padding:0;border-radius:99px;background:#000a;color:#fff;border:0;font-size:13px}
+.addph{border:1.5px dashed var(--line);border-radius:10px;aspect-ratio:1;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mute);font-size:14px;cursor:pointer}
+.df{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 18px;padding-bottom:max(12px,env(safe-area-inset-bottom,0px));display:flex;gap:8px;flex-wrap:wrap}
+.df .sp{margin-inline-end:auto}
+.hint{font-size:13px;color:var(--mute);margin:0}
+.pick{text-align:center;padding:24px 18px}
+.pick h3{font-size:clamp(36px,8vw,52px);margin:8px 0}
+.pick .cover{margin:0 0 12px;border-radius:14px;overflow:hidden}
+#pv{background:#000;width:min(960px,calc(100vw - 24px))}
+#pv img{display:block;width:100%;max-height:calc(100dvh - 90px);object-fit:contain}
+#toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:calc(100vw - 32px)}
+#toast.on{opacity:1}
+#note{font-size:14px;color:#fff;margin:8px 0 0}
+[hidden]{display:none!important}
+@media(max-width:520px){.item{grid-template-columns:minmax(0,1fr) 84px 44px}.item select{grid-column:1/3}.two{grid-template-columns:1fr}claude-header #b-pick2{display:none}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<claude-header><b>배달 기록</b><button id="b-pick2" type="button">오늘 뭐 먹지</button><button id="b-bk" type="button">백업</button></claude-header>
+<section class="hero">
+  <div class="wrap">
+    <h1 id="h-title">이번 달 배달</h1>
+    <p id="h-sub">먹은 곳과 메뉴, 평점을 남겨두면 다음 주문이 쉬워집니다.</p>
+    <div class="figs">
+      <div><b id="f-cnt">0회</b><span>이번 달 주문</span></div>
+      <div><b id="f-sum" class="y">0원</b><span>이번 달 지출</span></div>
+      <div><b id="f-st">0곳</b><span>또 시킬 가게</span></div>
+    </div>
+    <div class="heroacts">
+      <button id="b-add" class="yolk" type="button">+ 주문 기록하기</button>
+      <button id="b-pick" class="ghost" type="button">오늘 뭐 먹지</button>
+    </div>
+    <p id="note"></p>
+  </div>
+</section>
+
+<main class="wrap">
+  <div class="tabs" role="tablist">
+    <button role="tab" data-v="stores" aria-selected="true" type="button">가게</button>
+    <button role="tab" data-v="orders" aria-selected="false" type="button">주문 내역</button>
+    <button role="tab" data-v="stats" aria-selected="false" type="button">통계</button>
+  </div>
+  <div class="tools" id="tools">
+    <input id="q" type="search" placeholder="가게, 메뉴 검색" aria-label="검색">
+    <select id="sort" aria-label="정렬">
+      <option value="recent">최근 주문순</option>
+      <option value="rating">평점순</option>
+      <option value="count">많이 시킨 순</option>
+      <option value="name">이름순</option>
+    </select>
+    <select id="rf" aria-label="재주문 여부">
+      <option value="all">재주문: 전체</option>
+      <option value="yes">또 시킬 곳</option>
+      <option value="maybe">고민 중</option>
+      <option value="no">안 시킬 곳</option>
+    </select>
+    <div class="chips" id="pchips"></div>
+  </div>
+  <div id="list"></div>
+</main>
+
+<dialog id="od">
+  <form id="of" method="dialog">
+    <div class="dh"><h2 id="od-t">주문 기록</h2><button type="button" data-close>닫기</button></div>
+    <div class="db">
+      <div id="shotbox" hidden>
+        <label class="btn" for="o-shot" style="width:100%;color:var(--ink)">주문내역 스크린샷으로 채우기 (여러 장 가능)</label>
+        <input id="o-shot" type="file" accept="image/*" multiple hidden>
+        <p class="hint" id="shotmsg">한 화면에 안 담기면 스크롤하며 여러 장 캡처해서 한꺼번에 고르세요. 겹치는 메뉴는 한 번만 셉니다.</p>
+      </div>
+      <label>가게<select id="o-store"></select></label>
+      <fieldset id="o-new">
+        <legend>새 가게</legend>
+        <label>공유 링크나 문구 붙여넣기<input id="o-paste" placeholder="배달앱 ‘가게 공유’로 복사한 내용"></label>
+        <div class="two">
+          <label>가게 이름<input id="o-name"></label>
+          <label>플랫폼<select id="o-plat"></select></label>
+        </div>
+        <div class="two">
+          <label>가게 링크<input id="o-url" type="url" placeholder="https://"></label>
+          <label>종류<select id="o-cat"></select></label>
+        </div>
+      </fieldset>
+      <label>주문한 날<input id="o-date" type="date" required></label>
+      <div>
+        <div class="hint" style="margin-bottom:6px">메뉴 · 가격 · 메뉴 평점</div>
+        <div id="o-items" style="display:grid;gap:6px"></div>
+        <button type="button" id="o-additem" style="margin-top:6px">+ 메뉴 추가</button>
+      </div>
+      <div class="two">
+        <label>배달비<input id="o-fee" type="number" inputmode="numeric" min="0" step="100"></label>
+        <label>총 결제금액<input id="o-total" type="number" inputmode="numeric" min="0" step="100"></label>
+      </div>
+      <div id="phbox" hidden>
+        <div class="hint" style="margin-bottom:6px">음식 사진</div>
+        <div class="pgrid" id="o-photos"></div>
+        <input id="o-ph" type="file" accept="image/*" multiple hidden>
+      </div>
+      <div><div class="hint" style="margin-bottom:6px">이번 주문 평점</div><div class="stars" id="o-stars"></div></div>
+      <div>
+        <div class="hint" style="margin-bottom:6px">다시 시킬까요? <span id="o-sugg"></span></div>
+        <div class="seg" id="o-reo">
+          <button type="button" data-r="yes" aria-pressed="false">또 시킬래요</button>
+          <button type="button" data-r="maybe" aria-pressed="false">고민 중</button>
+          <button type="button" data-r="no" aria-pressed="false">안 시킬래요</button>
+        </div>
+      </div>
+      <label>한줄평<textarea id="o-memo" placeholder="양, 맛, 배달 시간, 포장 상태 등"></textarea></label>
+    </div>
+    <div class="df">
+      <button type="button" id="o-del" class="sp" hidden>삭제</button>
+      <span class="sp" id="o-sp"></span>
+      <button type="button" data-close>취소</button>
+      <button type="submit" class="pri" id="o-save">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="sd">
+  <form id="sf" method="dialog">
+    <div class="dh"><h2 id="sd-t">가게</h2><button type="button" data-close>닫기</button></div>
+    <div class="db">
+      <div class="two">
+        <label>가게 이름<input id="s-name" required></label>
+        <label>플랫폼<select id="s-plat"></select></label>
+      </div>
+      <div class="two">
+        <label>가게 링크<input id="s-url" type="url" placeholder="https://"></label>
+        <label>종류<select id="s-cat"></select></label>
+      </div>
+      <label>재주문 여부
+        <select id="s-status">
+          <option value="">자동 (최근 주문 기준)</option>
+          <option value="yes">또 시킬래요</option>
+          <option value="maybe">고민 중</option>
+          <option value="no">안 시킬래요 (추천에서 빼기)</option>
+        </select>
+      </label>
+      <p class="hint" id="s-auto"></p>
+      <label>메모<textarea id="s-memo" placeholder="추천 메뉴, 요청사항 팁 등"></textarea></label>
+      <div><h3 style="font-size:22px;margin:6px 0">주문 기록</h3><div id="s-orders"></div></div>
+    </div>
+    <div class="df">
+      <button type="button" id="s-del" class="sp">가게 삭제</button>
+      <button type="button" id="s-again">또 주문함</button>
+      <button type="submit" class="pri">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="pk">
+  <div class="dh"><h2>오늘 뭐 먹지</h2><button type="button" data-close>닫기</button></div>
+  <div class="db">
+    <div class="chips" id="pk-cats"></div>
+    <div class="pick" id="pk-out"></div>
+    <p class="hint">‘안 시킬래요’ 가게는 빼고, 평점이 높을수록 잘 뽑히며 ‘고민 중’ 가게는 덜 나옵니다.</p>
+  </div>
+  <div class="df"><span class="sp"></span><button type="button" id="pk-again" class="yolk">다시 뽑기</button></div>
+</dialog>
+
+<dialog id="bk">
+  <div class="dh"><h2>백업</h2><button type="button" data-close>닫기</button></div>
+  <div class="db">
+    <p class="hint" id="bk-where"></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" id="bk-copy" class="pri">백업 복사</button>
+      <button type="button" id="bk-file" hidden>백업 파일 저장</button>
+    </div>
+    <label>다른 버전에서 복사한 백업 붙여넣기<textarea id="bk-text" rows="5" placeholder='{"app":"delivery-log",...}'></textarea></label>
+    <button type="button" id="bk-imp">가져오기</button>
+    <p class="hint">가져오면 같은 기록은 덮어쓰고 새 기록은 추가합니다. 음식 사진은 백업에 들어가지 않아요.</p>
+  </div>
+</dialog>
+
+<dialog id="pv"><div class="dh"><h2>사진</h2><button type="button" data-close>닫기</button></div><img id="pv-img" alt="음식 사진"></dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const SOLO = true; // 웹앱(홈 화면) 버전은 build-standalone.ps1이 true로 바꿔요
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+const won=n=>Math.round(Number(n)||0).toLocaleString('ko-KR')+'원';
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const okUrl=u=>/^https:\/\//i.test(String(u||''));
+const PLAT={baemin:{n:'배민',c:'#1fa9a4'},coupang:{n:'쿠팡이츠',c:'#1e7fd6'},yogiyo:{n:'요기요',c:'#e6004a'},etc:{n:'기타',c:'#857a75'}};
+const CATS=['치킨','피자','한식','중식','일식','분식','양식','패스트푸드','카페·디저트','야식','기타'];
+const RE={yes:'또 시킬래요',maybe:'고민 중',no:'안 시킬래요'};
+const REB={yes:'재주문 O',maybe:'고민 중',no:'재주문 X'};
+const sugg=r=>r>=4?'yes':r===3?'maybe':r?'no':'';
+const platOf=u=>{u=String(u||'').toLowerCase();return u.includes('baemin')?'baemin':u.includes('coupang')?'coupang':u.includes('yogiyo')?'yogiyo':'etc'};
+
+let S=null,sample=null;
+const stores=new Map(),orders=new Map(),urlCache=new Map();
+const got={s:false,o:false};
+let view='stores',plat='all';
+let editOrder=null,editStore=null,rating=0,reo='',reoTouched=false,totalTouched=false,pickCat='all',delArm=null;
+let photos=[],removedPhotos=[];
+
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2800)}
+function opts(sel,list,val){sel.innerHTML=list.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('');if(val!=null)sel.value=val}
+const platOpts=Object.entries(PLAT).map(([k,v])=>[k,v.n]);
+for(const s of ['#o-plat','#s-plat'])opts($(s),platOpts);
+for(const s of ['#o-cat','#s-cat'])opts($(s),CATS.map(c=>[c,c]),'기타');
+
+/* ---------- storage: Claude(db+assets) or this phone(localStorage+IndexedDB) ---------- */
+function applyDocs(col,list){const m=col==='stores'?stores:orders;m.clear();for(const [id,v] of list)m.set(id,{...v,id})}
+function cloudBackend(db,assets){
+  return{kind:'cloud',photos:!!assets,
+    set:(c,id,v)=>db.doc(c+'/'+id).set(v),
+    del:(c,id)=>db.doc(c+'/'+id).delete(),
+    start(){
+      const note=$('#note');
+      const timer=setTimeout(()=>{if(!got.s||!got.o)note.textContent='데이터를 아직 불러오지 못했어요. 연결을 확인해주세요.'},10000);
+      const fail=e=>{clearTimeout(timer);note.textContent='기록을 불러오지 못했어요: '+(e?.message||e?.code||'')};
+      const done=()=>{if(got.s&&got.o){clearTimeout(timer);note.textContent=''}render()};
+      db.collection('stores').onSnapshot(s=>{applyDocs('stores',s.docs.map(d=>[d.id,d.data()]));if(!s.metadata.fromCache)got.s=true;done()},fail);
+      db.collection('orders').onSnapshot(s=>{applyDocs('orders',s.docs.map(d=>[d.id,d.data()]));if(!s.metadata.fromCache)got.o=true;done()},fail);
+    },
+    async putPhoto(b){return (await assets.upload(b)).id},
+    async photoUrl(id){return '/_blob/'+encodeURIComponent(id)},
+    async delPhoto(id){try{await assets.delete(id)}catch(e){}}};
+}
+function localBackend(){
+  const LS='delivery-log-v1';
+  let data={stores:{},orders:{}};
+  try{const t=localStorage.getItem(LS);if(t)data=JSON.parse(t)}catch(e){}
+  data.stores=data.stores||{};data.orders=data.orders||{};
+  const persist=()=>{try{localStorage.setItem(LS,JSON.stringify(data))}catch(e){toast('폰 저장 공간이 부족해 저장하지 못했어요.');throw e}};
+  const load=()=>{applyDocs('stores',Object.entries(data.stores));applyDocs('orders',Object.entries(data.orders));got.s=got.o=true;render()};
+  let idb=null;
+  const open=()=>idb||(idb=new Promise((res,rej)=>{const r=indexedDB.open('delivery-log',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+  const tx=async(mode,fn)=>{const d=await open();return new Promise((res,rej)=>{const t=d.transaction('photos',mode);const r=fn(t.objectStore('photos'));t.oncomplete=()=>res(r.result);t.onerror=()=>rej(t.error)})};
+  return{kind:'local',photos:'indexedDB' in window,
+    async set(c,id,v){data[c][id]=v;persist();load()},
+    async del(c,id){delete data[c][id];persist();load()},
+    start:load,
+    async putPhoto(b){const id='p'+newId();await tx('readwrite',s=>s.put(b,id));return id},
+    async photoUrl(id){const b=await tx('readonly',s=>s.get(id));return b?URL.createObjectURL(b):''},
+    async delPhoto(id){try{await tx('readwrite',s=>s.delete(id))}catch(e){}}};
+}
+function hydrate(root=document){
+  for(const img of root.querySelectorAll('img[data-ph]:not([src])')){
+    const id=img.dataset.ph;
+    if(urlCache.has(id)){img.src=urlCache.get(id);continue}
+    S?.photoUrl(id).then(u=>{if(u){urlCache.set(id,u);img.src=u}}).catch(()=>{});
+  }
+}
+const phImg=(id,cls='')=>`<img data-ph="${esc(id)}" alt="음식 사진" loading="lazy" tabindex="0" class="${cls}">`;
+
+/* ---------- derived ---------- */
+function index(){
+  const ix=new Map();
+  for(const s of stores.values())ix.set(s.id,{count:0,sum:0,rs:0,rn:0,last:null,photo:null});
+  for(const o of sortedOrders()){
+    const x=ix.get(o.storeId);if(!x)continue;
+    if(!x.last)x.last=o;
+    if(!x.photo&&o.photos?.length)x.photo=o.photos[0];
+    x.count++;x.sum+=Number(o.total)||0;
+    if(o.rating){x.rs+=o.rating;x.rn++}
+  }
+  for(const [id,x] of ix){x.avg=x.rn?x.rs/x.rn:0;const s=stores.get(id);x.auto=x.last?(x.last.reorder||sugg(x.last.rating||0)):'';x.status=s.status||(s.ban?'no':x.auto)}
+  return ix;
+}
+const menuText=o=>(o?.items||[]).map(i=>i.name).filter(Boolean).join(', ');
+function sortedOrders(){return [...orders.values()].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0))}
+
+/* ---------- render ---------- */
+function renderHero(ix){
+  const m=today().slice(0,7);
+  const mo=[...orders.values()].filter(o=>(o.date||'').startsWith(m));
+  $('#f-cnt').textContent=mo.length+'회';
+  $('#f-sum').textContent=won(mo.reduce((a,o)=>a+(Number(o.total)||0),0));
+  $('#f-st').textContent=[...ix.values()].filter(x=>x.status==='yes').length+'곳';
+  $('#h-title').textContent=`${Number(m.slice(5))}월의 배달`;
+}
+function renderChips(){
+  $('#pchips').innerHTML=[['all','전체'],...platOpts].map(([k,t])=>`<button type="button" data-p="${k}" aria-pressed="${plat===k}">${esc(t)}</button>`).join('');
+}
+function matches(s,x){
+  const q=$('#q').value.trim().toLowerCase(),rf=$('#rf').value;
+  if(plat!=='all'&&s.platform!==plat)return false;
+  if(rf!=='all'&&x.status!==rf)return false;
+  if(!q)return true;
+  if((s.name+' '+(s.category||'')+' '+(s.memo||'')).toLowerCase().includes(q))return true;
+  return [...orders.values()].some(o=>o.storeId===s.id&&(menuText(o)+' '+(o.memo||'')).toLowerCase().includes(q));
+}
+const reBadge=st=>st?`<span class="re ${st}">${REB[st]}</span>`:'';
+function storeCard(s,x){
+  const p=PLAT[s.platform]||PLAT.etc;
+  return `<article class="card ${x.status==='no'?'no':''}" data-sid="${esc(s.id)}">
+    ${x.photo?`<div class="cover">${phImg(x.photo)}</div>`:''}
+    <div class="tag"><span class="plat" style="--c:${p.c}">${esc(p.n)}</span><span class="cat">${esc(s.category||'기타')}</span>${reBadge(x.status)}</div>
+    <h3>${esc(s.name)}</h3>
+    <div class="meta">${x.avg?`<span class="star">★ ${x.avg.toFixed(1)}</span> · `:''}주문 ${x.count}회${x.last?` · 최근 ${esc((x.last.date||'').slice(5).replace('-','/'))}`:''}${x.sum?` · ${won(x.sum)}`:''}</div>
+    ${x.last&&menuText(x.last)?`<p class="last">지난 메뉴: ${esc(menuText(x.last))}</p>`:''}
+    ${x.last?.memo?`<p class="last meta">“${esc(x.last.memo)}”</p>`:''}
+    <div class="acts">
+      ${okUrl(s.url)?`<a class="btn pri" href="${esc(s.url)}" target="_blank" rel="noopener">가게 열기</a>`:''}
+      <button type="button" data-act="again">또 주문함</button>
+      <button type="button" data-act="open">상세</button>
+    </div></article>`;
+}
+function renderStores(ix){
+  const sort=$('#sort').value,rank={yes:0,'':1,maybe:2,no:3};
+  const list=[...stores.values()].filter(s=>matches(s,ix.get(s.id)));
+  list.sort((a,b)=>{const A=ix.get(a.id),B=ix.get(b.id);
+    if((A.status==='no')!==(B.status==='no'))return A.status==='no'?1:-1;
+    if(sort==='rating')return B.avg-A.avg||rank[A.status]-rank[B.status]||B.count-A.count;
+    if(sort==='count')return B.count-A.count||B.avg-A.avg;
+    if(sort==='name')return a.name.localeCompare(b.name,'ko');
+    return (B.last?.date||'').localeCompare(A.last?.date||'')||(b.created||0)-(a.created||0)});
+  if(!stores.size)return emptyState();
+  if(!list.length)return `<p class="empty">조건에 맞는 가게가 없어요.</p>`;
+  return `<div class="grid">${list.map(s=>storeCard(s,ix.get(s.id))).join('')}</div>`;
+}
+function orderRow(o,showStore=true){
+  const s=stores.get(o.storeId);
+  return `<div class="orow" data-oid="${esc(o.id)}" tabindex="0" role="button">
+    <div class="d">${esc((o.date||'').slice(showStore?5:2).replace(/-/g,'/'))}</div>
+    <div>${showStore?`<div class="n">${esc(s?.name||'삭제된 가게')}</div>`:''}<div class="m" ${showStore?'':'style="white-space:normal"'}>${esc(menuText(o)||o.memo||'메뉴 없음')}</div>
+      ${o.photos?.length?`<div class="thumbs">${o.photos.slice(0,4).map(id=>phImg(id)).join('')}</div>`:''}</div>
+    <div class="t">${o.rating?`<span class="star">★ ${o.rating}</span><br>`:''}${o.total?won(o.total)+'<br>':''}${o.reorder?reBadge(o.reorder):''}</div></div>`;
+}
+function renderOrders(){
+  if(!orders.size)return emptyState();
+  const q=$('#q').value.trim().toLowerCase();
+  const list=sortedOrders().filter(o=>{const s=stores.get(o.storeId);
+    if(plat!=='all'&&s?.platform!==plat)return false;
+    return !q||((s?.name||'')+' '+menuText(o)+' '+(o.memo||'')).toLowerCase().includes(q)});
+  if(!list.length)return `<p class="empty">조건에 맞는 주문이 없어요.</p>`;
+  const sums={};for(const o of list){const m=(o.date||'').slice(0,7);sums[m]=(sums[m]||0)+(Number(o.total)||0)}
+  let html='',cur='';
+  for(const o of list){
+    const m=(o.date||'').slice(0,7);
+    if(m!==cur){cur=m;html+=`<div class="month">${esc(m.replace('-','년 '))}월<span>${won(sums[m])}</span></div>`}
+    html+=orderRow(o);
+  }
+  return `<div style="margin-bottom:40px">${html}</div>`;
+}
+function renderStats(ix){
+  if(!orders.size)return emptyState();
+  const now=new Date(),months=[];
+  for(let i=5;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);months.push(`${d.getFullYear()}-${pad(d.getMonth()+1)}`)}
+  const all=[...orders.values()];
+  const ms=months.map(m=>{const l=all.filter(o=>(o.date||'').startsWith(m));return{m,n:l.length,s:l.reduce((a,o)=>a+(Number(o.total)||0),0)}});
+  const mx=Math.max(1,...ms.map(x=>x.s));
+  const top=[...stores.values()].map(s=>({s,x:ix.get(s.id)})).filter(v=>v.x.count).sort((a,b)=>b.x.count-a.x.count).slice(0,6);
+  const tmx=Math.max(1,...top.map(v=>v.x.count));
+  const pc={},cc={};for(const o of all){const s=stores.get(o.storeId);const p=s?.platform||'etc',c=s?.category||'기타';pc[p]=(pc[p]||0)+1;cc[c]=(cc[c]||0)+1}
+  const cl=Object.entries(cc).sort((a,b)=>b[1]-a[1]).slice(0,6),cmx=Math.max(1,...cl.map(c=>c[1]));
+  const rc={yes:0,maybe:0,no:0};for(const x of ix.values())if(x.status)rc[x.status]++;
+  const rt=Math.max(1,rc.yes+rc.maybe+rc.no);
+  const rated=all.filter(o=>o.rating);
+  return `<div class="stat">
+    <section><h2>월별 지출</h2>${ms.map((x,i)=>`<div class="bar${i===5?' cur':''}"><span>${Number(x.m.slice(5))}월</span><i style="width:${x.s/mx*100}%"></i><em>${won(x.s)} · ${x.n}회</em></div>`).join('')}
+      <p class="hint" style="margin-top:10px">전체 ${all.length}회 · 평균 ${won(all.reduce((a,o)=>a+(Number(o.total)||0),0)/all.length)}${rated.length?` · 평균 평점 ★ ${(rated.reduce((a,o)=>a+o.rating,0)/rated.length).toFixed(1)}`:''}</p></section>
+    <section><h2>많이 시킨 가게</h2>${top.map(v=>`<div class="bar"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(v.s.name)}</span><i style="width:${v.x.count/tmx*100}%"></i><em>${v.x.count}회${v.x.avg?` · ★${v.x.avg.toFixed(1)}`:''}</em></div>`).join('')}</section>
+    <section><h2>재주문 판단</h2>${['yes','maybe','no'].map(k=>`<div class="bar"><span>${REB[k]}</span><i style="width:${rc[k]/rt*100}%;background:${k==='yes'?'var(--yolk)':k==='no'?'var(--ink)':'var(--mute)'}"></i><em>${rc[k]}곳</em></div>`).join('')}</section>
+    <section><h2>종류별</h2>${cl.map(([c,n])=>`<div class="bar"><span>${esc(c)}</span><i style="width:${n/cmx*100}%"></i><em>${n}회</em></div>`).join('')}</section>
+    <section><h2>플랫폼별</h2>${Object.entries(pc).sort((a,b)=>b[1]-a[1]).map(([p,n])=>`<div class="bar"><span>${esc((PLAT[p]||PLAT.etc).n)}</span><i style="width:${n/all.length*100}%;background:${(PLAT[p]||PLAT.etc).c}"></i><em>${Math.round(n/all.length*100)}% · ${n}회</em></div>`).join('')}</section>
+  </div>`;
+}
+function emptyState(){
+  if(!got.s||!got.o)return `<p class="empty">불러오는 중…</p>`;
+  return `<div class="empty"><h2>아직 기록이 없어요</h2><p>배달을 시켰다면 가게와 메뉴, 사진, 평점을 남겨보세요.${sample?'<br>배달앱 주문 상세 화면을 캡처해 올리면 자동으로 채워집니다.':''}</p><button type="button" class="pri" data-act="add">첫 주문 기록하기</button></div>`;
+}
+function render(){
+  const ix=index();
+  renderHero(ix);renderChips();
+  $('#tools').hidden=view==='stats';
+  $('#sort').hidden=$('#rf').hidden=view!=='stores';
+  for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.v===view);
+  $('#list').innerHTML=view==='stores'?renderStores(ix):view==='orders'?renderOrders():renderStats(ix);
+  if(editStore&&$('#sd').open)renderStoreOrders(ix);
+  hydrate();
+}
+
+/* ---------- photos ---------- */
+async function shrink(file,max,q){
+  try{
+    const bmp=await createImageBitmap(file);
+    const k=Math.min(1,max/Math.max(bmp.width,bmp.height));
+    if(k===1&&file.type==='image/jpeg'&&file.size<1.5e6)return file;
+    const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',q));
+  }catch(e){return file}
+}
+function renderPhotos(){
+  $('#o-photos').innerHTML=photos.map((p,i)=>`<div>${p.id?phImg(p.id):`<img src="${esc(p.url)}" alt="새 음식 사진">`}<button type="button" data-rmph="${i}" aria-label="사진 빼기">✕</button></div>`).join('')+`<label class="addph" for="o-ph">+ 사진<br>추가</label>`;
+  hydrate($('#o-photos'));
+}
+async function addPhotos(files){
+  for(const f of [...files].slice(0,10)){const b=await shrink(f,1280,.82);photos.push({blob:b,url:URL.createObjectURL(b)})}
+  renderPhotos();
+}
+function viewPhoto(img){if(!img.src)return;$('#pv-img').src=img.src;$('#pv').showModal()}
+
+/* ---------- order dialog ---------- */
+function storeOptions(sel){
+  const list=[...stores.values()].sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+  opts($('#o-store'),[['__new','+ 새 가게'],...list.map(s=>[s.id,`${s.name} (${(PLAT[s.platform]||PLAT.etc).n})`])],sel||'__new');
+  $('#o-new').hidden=$('#o-store').value!=='__new';
+}
+function itemRow(it={}){
+  const d=document.createElement('div');d.className='item';
+  d.innerHTML=`<input placeholder="메뉴 이름" aria-label="메뉴 이름"><input type="number" inputmode="numeric" min="0" step="100" placeholder="가격" aria-label="가격"><select aria-label="메뉴 평점"><option value="0">평점</option>${[5,4,3,2,1].map(n=>`<option value="${n}">★ ${n}</option>`).join('')}</select><button type="button" aria-label="메뉴 삭제">✕</button>`;
+  const [n,p,r]=d.querySelectorAll('input,select');
+  n.value=it.name||'';p.value=it.price||'';r.value=String(it.rating||0);
+  $('#o-items').append(d);
+}
+$('#o-stars').innerHTML=[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" aria-label="${n}점">★</button>`).join('');
+function setStars(n){
+  rating=n;for(const b of $('#o-stars').children)b.classList.toggle('on',Number(b.dataset.n)<=n);
+  const s=sugg(n);
+  if(!reoTouched)setReo(s,false);
+  $('#o-sugg').textContent=s?`· 평점 기준 추천: ${RE[s]}`:'';
+}
+function setReo(v,touched){reo=v;if(touched!==undefined)reoTouched=touched;for(const b of $('#o-reo').children)b.setAttribute('aria-pressed',b.dataset.r===reo)}
+function calcTotal(){
+  if(totalTouched)return;
+  const s=[...$('#o-items').children].reduce((a,d)=>a+(Number(d.children[1].value)||0),0)+(Number($('#o-fee').value)||0);
+  $('#o-total').value=s||'';
+}
+function openOrder(o={},opt={}){
+  editOrder=opt.edit?o.id:null;
+  $('#od-t').textContent=opt.edit?'주문 수정':'주문 기록';
+  $('#o-del').hidden=!opt.edit;$('#o-sp').hidden=!!opt.edit;
+  storeOptions(o.storeId&&stores.has(o.storeId)?o.storeId:'__new');
+  $('#o-paste').value='';$('#o-name').value=o.newName||'';$('#o-plat').value=o.newPlat||'baemin';$('#o-url').value=o.newUrl||'';$('#o-cat').value=o.newCat||'기타';
+  $('#o-date').value=o.date||today();
+  $('#o-items').innerHTML='';(o.items?.length?o.items:[{}]).forEach(itemRow);
+  $('#o-fee').value=o.fee||'';
+  totalTouched=!!o.totalTouched;$('#o-total').value=o.total||'';
+  if(!opt.keepPhotos){photos=(o.photos||[]).map(id=>({id}));removedPhotos=[]}
+  renderPhotos();
+  reoTouched=!!o.reorder;reo=o.reorder||'';setReo(reo);setStars(o.rating||0);
+  $('#o-memo').value=o.memo||'';
+  if(!o.total)calcTotal();
+  if(!opt.keepMsg)$('#shotmsg').textContent='한 화면에 안 담기면 스크롤하며 여러 장 캡처해서 한꺼번에 고르세요. 겹치는 메뉴는 한 번만 셉니다.';
+  if(!$('#od').open)$('#od').showModal();
+  snap();
+}
+function readOrder(){
+  return{storeId:$('#o-store').value,newName:$('#o-name').value.trim(),newPlat:$('#o-plat').value,newUrl:$('#o-url').value.trim(),newCat:$('#o-cat').value,
+    date:$('#o-date').value,
+    items:[...$('#o-items').children].map(d=>({name:d.children[0].value.trim(),price:Number(d.children[1].value)||0,rating:Number(d.children[2].value)||0})).filter(i=>i.name||i.price),
+    fee:Number($('#o-fee').value)||0,total:Number($('#o-total').value)||0,totalTouched,rating,reorder:reo,memo:$('#o-memo').value.trim()};
+}
+function applyPaste(){
+  const t=$('#o-paste').value;const m=t.match(/https:\/\/\S+/i);
+  if(m){$('#o-url').value=m[0];$('#o-plat').value=platOf(m[0])}
+  const rest=t.replace(/https?:\/\/\S+/ig,'').replace(/\[[^\]]*\]|배달의민족|쿠팡이츠|요기요|에서 주문하세요!?|가게 공유/g,' ').replace(/\s+/g,' ').trim();
+  if(rest&&!$('#o-name').value)$('#o-name').value=rest.slice(0,40);
+}
+let saving=false;
+async function saveOrder(){
+  if(!S)return toast('저장소에 연결되지 않아 저장할 수 없어요.');
+  if(saving)return;
+  const d=readOrder();
+  if(!d.date)return toast('주문한 날을 넣어주세요.');
+  saving=true;$('#o-save').textContent='저장 중…';
+  try{
+    let sid=d.storeId;
+    if(sid==='__new'){
+      if(!d.newName)throw new Error('가게 이름을 넣어주세요.');
+      const same=[...stores.values()].find(s=>s.name.replace(/\s/g,'')===d.newName.replace(/\s/g,'')&&s.platform===d.newPlat);
+      if(same)sid=same.id;
+      else{sid=newId();await S.set('stores',sid,{name:d.newName,platform:d.newPlat,url:okUrl(d.newUrl)?d.newUrl:'',category:d.newCat,memo:'',status:'',created:Date.now()})}
+    }
+    const ids=[];
+    for(const p of photos){if(p.id)ids.push(p.id);else{$('#o-save').textContent=`사진 올리는 중 ${ids.length+1}/${photos.length}`;const id=await S.putPhoto(p.blob);p.id=id;ids.push(id)}}
+    const id=editOrder||newId();
+    const prev=editOrder?orders.get(editOrder):null;
+    await S.set('orders',id,{storeId:sid,date:d.date,items:d.items,fee:d.fee,total:d.total,rating:d.rating,reorder:d.reorder,photos:ids,memo:d.memo,created:prev?.created||Date.now(),updated:Date.now()});
+    for(const pid of removedPhotos)await S.delPhoto(pid);
+    removedPhotos=[];
+    $('#od').close();toast('저장했어요.');
+  }catch(e){toast(e?.code==='quota_exceeded'?'저장 공간이 가득 찼어요.':(e?.message||'저장하지 못했어요.'))}
+  finally{saving=false;$('#o-save').textContent='저장'}
+}
+async function deleteOrder(o){
+  await S.del('orders',o.id);
+  for(const pid of o.photos||[])await S.delPhoto(pid);
+}
+
+/* ---------- store dialog ---------- */
+function renderStoreOrders(ix){
+  const l=sortedOrders().filter(o=>o.storeId===editStore);
+  $('#s-orders').innerHTML=l.length?l.map(o=>orderRow(o,false)).join(''):'<p class="hint">아직 주문 기록이 없어요.</p>';
+  const x=(ix||index()).get(editStore);
+  $('#s-auto').textContent=x?.auto?`자동으로 두면 지금은 ‘${RE[x.auto]}’로 봐요 (가장 최근 주문의 판단${x.last?.reorder?'':'·평점'} 기준).`:'자동으로 두면 최근 주문에서 고른 재주문 여부를 따라갑니다.';
+  hydrate($('#s-orders'));
+}
+function openStore(id){
+  const s=stores.get(id);if(!s)return;
+  editStore=id;delArm=null;$('#s-del').textContent='가게 삭제';
+  $('#sd-t').textContent=s.name;
+  $('#s-name').value=s.name;$('#s-plat').value=s.platform||'etc';$('#s-url').value=s.url||'';$('#s-cat').value=s.category||'기타';$('#s-memo').value=s.memo||'';
+  $('#s-status').value=s.status||(s.ban?'no':'');
+  renderStoreOrders();
+  $('#sd').showModal();
+}
+async function saveStore(){
+  if(!S)return toast('저장소에 연결되지 않았어요.');
+  const s=stores.get(editStore);if(!s)return;
+  const name=$('#s-name').value.trim();if(!name)return toast('가게 이름을 넣어주세요.');
+  const url=$('#s-url').value.trim();
+  try{await S.set('stores',editStore,{created:s.created||Date.now(),name,platform:$('#s-plat').value,url:okUrl(url)?url:'',category:$('#s-cat').value,memo:$('#s-memo').value.trim(),status:$('#s-status').value});$('#sd').close();toast('저장했어요.')}
+  catch(e){toast('저장하지 못했어요: '+(e?.message||e))}
+}
+async function deleteStore(){
+  if(delArm!==editStore){delArm=editStore;$('#s-del').textContent='주문·사진까지 삭제할까요?';return}
+  try{
+    for(const o of [...orders.values()].filter(o=>o.storeId===editStore))await deleteOrder(o);
+    await S.del('stores',editStore);$('#sd').close();toast('삭제했어요.');
+  }catch(e){toast('삭제하지 못했어요: '+(e?.message||e))}
+}
+function again(sid){
+  const last=index().get(sid)?.last;
+  openOrder({storeId:sid,items:(last?.items||[]).map(i=>({name:i.name,price:i.price})),fee:last?.fee||0});
+}
+
+/* ---------- pick ---------- */
+function renderPick(){
+  const ix=index();
+  const ok=[...stores.values()].filter(s=>ix.get(s.id).status!=='no');
+  const cats=['all',...new Set(ok.map(s=>s.category||'기타'))];
+  if(!cats.includes(pickCat))pickCat='all';
+  $('#pk-cats').innerHTML=cats.map(c=>`<button type="button" data-c="${esc(c)}" aria-pressed="${pickCat===c}">${c==='all'?'아무거나':esc(c)}</button>`).join('');
+  const pool=ok.filter(s=>pickCat==='all'||(s.category||'기타')===pickCat);
+  if(!pool.length){$('#pk-out').innerHTML='<p class="hint">고를 가게가 없어요. 주문을 먼저 기록해주세요.</p>';return}
+  const w=pool.map(s=>{const x=ix.get(s.id);return (x.avg||3)**2*(x.status==='maybe'?.4:x.status==='yes'?1.3:1)});
+  let r=Math.random()*w.reduce((a,b)=>a+b,0),i=0;
+  while(r>w[i]&&i<pool.length-1)r-=w[i++];
+  const s=pool[i],x=ix.get(s.id),p=PLAT[s.platform]||PLAT.etc;
+  $('#pk-out').innerHTML=`${x.photo?`<div class="cover">${phImg(x.photo)}</div>`:''}<div class="tag" style="justify-content:center"><span class="plat" style="--c:${p.c}">${esc(p.n)}</span><span class="cat">${esc(s.category||'기타')}</span>${reBadge(x.status)}</div>
+    <h3>${esc(s.name)}</h3>
+    <p class="meta">${x.avg?`<span class="star">★ ${x.avg.toFixed(1)}</span> · `:''}주문 ${x.count}회${x.last&&menuText(x.last)?`<br>지난번: ${esc(menuText(x.last))}`:''}</p>
+    <div class="acts" style="justify-content:center">${okUrl(s.url)?`<a class="btn pri" href="${esc(s.url)}" target="_blank" rel="noopener">가게 열기</a>`:''}<button type="button" data-again="${esc(s.id)}">또 주문함</button></div>`;
+  hydrate($('#pk-out'));
+}
+function openPick(){if(!$('#pk').open)$('#pk').showModal();renderPick()}
+
+/* ---------- screenshots (Claude version only) ---------- */
+async function readShots(list){
+  if(!sample||!list.length)return;
+  const files=[...list].slice(0,8);
+  const msg=$('#shotmsg');msg.textContent=`스크린샷 ${files.length}장을 읽는 중… (10~20초 걸려요)`;
+  try{
+    const imgs=await Promise.all(files.map(f=>shrink(f,2200,.85)));
+    const r=await sample.json(`이미지 ${imgs.length}장은 한국 배달앱(배달의민족, 쿠팡이츠, 요기요 등)의 주문 내역·주문 상세·영수증 화면이다. 여러 장이면 하나의 주문을 스크롤하며 나눠 캡처한 것이니, 모두 합쳐 주문 하나로 정리하라. 여러 장에 겹쳐 보이는 같은 메뉴는 한 번만 넣는다.
+아래 JSON 하나만 반환하라.
+{"store":"가게 이름","platform":"baemin|coupang|yogiyo|etc","date":"YYYY-MM-DD (연도가 없으면 ${today().slice(0,4)}년, 날짜가 없으면 빈 문자열)","items":[{"name":"메뉴 이름(수량이 2 이상이면 ' x2'처럼 붙이고 옵션은 괄호로 짧게)","price":그 줄의 금액 숫자}],"fee":배달팁 숫자,"total":최종 결제금액 숫자}
+읽을 수 없는 값은 빈 문자열이나 0으로 둔다. 할인·쿠폰·포인트는 items에 넣지 않는다.`,{images:imgs,modelTier:'default'});
+    if(!r||typeof r!=='object')throw new Error('결과 없음');
+    const name=String(r.store||'').trim();
+    const pl=PLAT[r.platform]?r.platform:'etc';
+    const ex=[...stores.values()].find(s=>name&&s.name.replace(/\s/g,'')===name.replace(/\s/g,''));
+    const cur=readOrder();
+    openOrder({...cur,id:editOrder,storeId:ex?ex.id:'__new',newName:ex?'':name,newPlat:pl,
+      date:/^\d{4}-\d{2}-\d{2}$/.test(r.date||'')?r.date:cur.date,
+      items:Array.isArray(r.items)&&r.items.length?r.items.map(i=>({name:String(i?.name||'').slice(0,80),price:Number(i?.price)||0})):cur.items,
+      fee:Number(r.fee)||0,total:Number(r.total)||0,totalTouched:!!Number(r.total),reorder:reoTouched?reo:''},{edit:!!editOrder,keepPhotos:true,keepMsg:true});
+    msg.textContent=`${files.length}장에서 읽어왔어요. 내용을 확인하고 평점과 재주문 여부를 고른 뒤 저장하세요.`;
+  }catch(e){msg.textContent=e?.code==='rate_limited'?'잠시 후 다시 시도해주세요.':e?.code==='not_granted'?'스크린샷 읽기 권한이 없어요.':'스크린샷을 읽지 못했어요. 직접 입력해주세요.'}
+  $('#o-shot').value='';
+}
+
+/* ---------- backup ---------- */
+function backupText(){
+  const o=x=>Object.fromEntries([...x.values()].map(({id,...v})=>[id,v]));
+  return JSON.stringify({app:'delivery-log',v:1,from:S?.kind||'',at:new Date().toISOString(),stores:o(stores),orders:o(orders)});
+}
+async function importBackup(){
+  if(!S)return toast('저장소에 연결되지 않았어요.');
+  let d;try{d=JSON.parse($('#bk-text').value)}catch(e){return toast('백업 내용을 읽을 수 없어요.')}
+  if(d?.app!=='delivery-log')return toast('배달 기록 백업이 아니에요.');
+  const keepPh=d.from===S.kind;
+  let n=0;
+  try{
+    for(const [id,v] of Object.entries(d.stores||{})){if(/^[\w.~:@+-]+$/.test(id)){await S.set('stores',id,v);n++}}
+    for(const [id,v] of Object.entries(d.orders||{})){if(/^[\w.~:@+-]+$/.test(id)){await S.set('orders',id,{...v,photos:keepPh?(v.photos||[]):[]});n++}}
+    $('#bk-text').value='';toast(`${n}건을 가져왔어요.`);
+  }catch(e){toast(`${n}건까지 가져오고 멈췄어요: `+(e?.message||e))}
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const img=e.target.closest('img[data-ph]');
+  if(img&&!e.target.closest('#o-photos')){e.stopPropagation();viewPhoto(img);return}
+  const t=e.target.closest('button,[data-oid],[data-sid]');if(!t)return;
+  if(t.matches('[data-close]')){t.closest('dialog').close();return}
+  if(t.matches('.tabs button')){view=t.dataset.v;render();return}
+  if(t.dataset.p){plat=t.dataset.p;render();return}
+  if(t.dataset.act==='add'){openOrder();return}
+  if(t.dataset.c){pickCat=t.dataset.c;renderPick();return}
+  if(t.dataset.again){$('#pk').close();again(t.dataset.again);return}
+  if(t.dataset.rmph!=null){const p=photos.splice(Number(t.dataset.rmph),1)[0];if(p?.id)removedPhotos.push(p.id);renderPhotos();return}
+  const card=t.closest('[data-sid]');
+  if(card&&t.dataset.act==='again'){again(card.dataset.sid);return}
+  if(card&&t.dataset.act==='open'){openStore(card.dataset.sid);return}
+  const row=t.closest('[data-oid]');
+  if(row){const o=orders.get(row.dataset.oid);if(o){if($('#sd').open)$('#sd').close();openOrder(o,{edit:true})}}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-oid],img[data-ph]'))e.target.click()});
+$('#b-add').onclick=()=>openOrder();
+$('#b-pick').onclick=openPick;$('#b-pick2').onclick=openPick;$('#pk-again').onclick=renderPick;
+$('#q').oninput=render;$('#sort').onchange=render;$('#rf').onchange=render;
+$('#o-store').onchange=()=>{$('#o-new').hidden=$('#o-store').value!=='__new';snap()};
+$('#o-paste').oninput=applyPaste;
+$('#o-url').onchange=()=>{if($('#o-url').value)$('#o-plat').value=platOf($('#o-url').value)};
+$('#o-additem').onclick=()=>{itemRow();$('#o-items').lastChild.firstChild.focus()};
+$('#o-items').addEventListener('click',e=>{const b=e.target.closest('button');if(b){b.parentElement.remove();if(!$('#o-items').children.length)itemRow();calcTotal()}});
+$('#o-items').addEventListener('input',calcTotal);
+$('#o-fee').oninput=calcTotal;
+$('#o-total').oninput=()=>{totalTouched=!!$('#o-total').value};
+$('#o-stars').onclick=e=>{const b=e.target.closest('button');if(b){const n=Number(b.dataset.n);setStars(rating===n?0:n);snap()}};
+$('#o-reo').onclick=e=>{const b=e.target.closest('button');if(b){setReo(reo===b.dataset.r?'':b.dataset.r,true);snap()}};
+$('#o-ph').onchange=e=>{addPhotos(e.target.files);e.target.value=''};
+$('#of').addEventListener('submit',e=>{e.preventDefault();saveOrder()});
+$('#of').addEventListener('input',()=>snap());
+$('#o-del').onclick=async()=>{
+  if($('#o-del').dataset.arm!=='1'){$('#o-del').dataset.arm='1';$('#o-del').textContent='정말 삭제?';return}
+  try{await deleteOrder(orders.get(editOrder));$('#od').close();toast('삭제했어요.')}catch(e){toast('삭제하지 못했어요.')}
+};
+$('#od').addEventListener('close',()=>{$('#o-del').dataset.arm='';$('#o-del').textContent='삭제';for(const p of photos)if(p.url)URL.revokeObjectURL(p.url);photos=[];snap()});
+$('#o-shot').onchange=e=>readShots(e.target.files);
+$('#sf').addEventListener('submit',e=>{e.preventDefault();saveStore()});
+$('#s-del').onclick=deleteStore;
+$('#s-again').onclick=()=>{const id=editStore;$('#sd').close();again(id)};
+$('#b-bk').onclick=()=>{
+  $('#bk-where').textContent=SOLO?'기록은 이 폰에만 저장돼요. Safari 데이터를 지우거나 폰을 바꾸면 사라지니 가끔 백업 파일을 저장해두세요. Claude 버전에서 복사한 백업을 붙여넣으면 옮겨옵니다.':'기록은 Claude 아티팩트 저장소에 있어요. 백업을 복사해 웹앱(홈 화면) 버전에 붙여넣으면 옮길 수 있어요.';
+  $('#bk-file').hidden=!SOLO;$('#bk').showModal()};
+$('#bk-copy').onclick=async()=>{try{await navigator.clipboard.writeText(backupText());toast(`복사했어요 (가게 ${stores.size}곳, 주문 ${orders.size}건).`)}catch(e){$('#bk-text').value=backupText();$('#bk-text').select();toast('복사가 막혀서 아래 칸에 넣었어요. 직접 복사하세요.')}};
+$('#bk-file').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backupText()],{type:'application/json'}));a.download=`배달기록-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+$('#bk-imp').onclick=importBackup;
+
+addEventListener('claude:export',e=>e.detail.setRows('#list',sortedOrders().map(o=>{const s=stores.get(o.storeId)||{};return{'날짜':o.date,'가게':s.name||'','플랫폼':(PLAT[s.platform]||PLAT.etc).n,'종류':s.category||'','메뉴':(o.items||[]).map(i=>i.name+(i.price?` ${i.price}원`:'')+(i.rating?` ★${i.rating}`:'')).join(', '),'배달비':o.fee||0,'총액':o.total||0,'평점':o.rating||'','재주문':RE[o.reorder]||'','사진':(o.photos||[]).length,'한줄평':o.memo||'','가게 링크':s.url||''}})));
+
+/* ---------- reload-safe draft (Claude version) ---------- */
+function snap(){window.claude?.hot?.snapshot?.(()=>({draft:$('#od').open?{...readOrder(),photos:photos.filter(p=>p.id).map(p=>p.id),editId:editOrder}:null}))}
+function restore(d){if(d?.draft){const x=d.draft;const go=()=>openOrder({...x,id:x.editId},{edit:!!x.editId});got.s?go():setTimeout(go,1500)}}
+
+/* ---------- boot ---------- */
+render();
+if(SOLO){
+  S=localBackend();$('#phbox').hidden=!S.photos;S.start();
+  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+  try{navigator.storage?.persist?.()}catch(e){}
+}else{
+  (async()=>{
+    const db=await window.claude?.use?.('db');
+    if(!db){got.s=got.o=true;$('#note').textContent='저장소에 연결할 수 없어 기록을 저장할 수 없어요. claude.ai에 로그인한 상태로 열어주세요.';render();return}
+    let assets=null;try{assets=await window.claude.use('assets')}catch(e){}
+    S=cloudBackend(db,assets);$('#phbox').hidden=!S.photos;S.start();
+  })();
+  (async()=>{try{sample=await window.claude?.use?.('sample');if(sample&&(await sample.limits())?.images)$('#shotbox').hidden=false}catch(e){}})();
+  const h=window.claude?.hot;if(h?.ready)h.ready(restore);
+}
+}
+</script>
+</body>
+</html>

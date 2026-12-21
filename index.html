@@ -116,7 +116,7 @@ legend{font-size:14px;color:var(--mute);padding:0 6px}
 .seg button[aria-pressed=true][data-r=no]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .seg button[aria-pressed=true][data-r=must]{background:var(--red);border-color:var(--red);color:#fff}
 .seg button[aria-pressed=true][data-r=meh]{background:var(--card);border:1.5px dashed var(--mute)}
-.seg-end{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:4px}
+
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}
 .pgrid div{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--line)}
 .pgrid img{width:100%;height:100%;object-fit:cover;display:block}
@@ -147,7 +147,7 @@ legend{font-size:14px;color:var(--mute);padding:0 6px}
     <div class="figs">
       <div><b id="f-cnt">0회</b><span>이번 달 주문</span></div>
       <div><b id="f-sum" class="y">0원</b><span>이번 달 지출</span></div>
-      <div><b id="f-st">0곳</b><span>또 시킬 가게</span></div>
+      <div><b id="f-st">0곳</b><span>단골·재주문</span></div>
     </div>
     <div class="heroacts">
       <button id="b-add" class="yolk" type="button">+ 주문 기록하기</button>
@@ -171,13 +171,13 @@ legend{font-size:14px;color:var(--mute);padding:0 6px}
       <option value="count">많이 시킨 순</option>
       <option value="name">이름순</option>
     </select>
-    <select id="rf" aria-label="재주문 여부">
-      <option value="all">재주문: 전체</option>
-      <option value="must">무조건 또 시킬 곳</option>
-      <option value="yes">또 시킬 곳</option>
-      <option value="maybe">고민 중</option>
-      <option value="meh">웬만하면 안 시킬 곳</option>
-      <option value="no">안 시킬 곳</option>
+    <select id="rf" aria-label="가게 평가">
+      <option value="all">평가: 전체</option>
+      <option value="must">단골</option>
+      <option value="yes">재주문</option>
+      <option value="maybe">보류</option>
+      <option value="meh">애매</option>
+      <option value="no">최악</option>
     </select>
     <div class="chips" id="pchips"></div>
   </div>
@@ -225,13 +225,13 @@ legend{font-size:14px;color:var(--mute);padding:0 6px}
       <div>
         <div class="hint" style="margin-bottom:6px">다시 시킬까요? <span id="o-sugg"></span></div>
         <div class="seg" id="o-reo">
-          <button type="button" data-r="must" aria-pressed="false" aria-label="무조건 또 시킬래요">무조건</button>
-          <button type="button" data-r="yes" aria-pressed="false" aria-label="또 시킬래요">또 시킴</button>
-          <button type="button" data-r="maybe" aria-pressed="false" aria-label="고민 중">고민 중</button>
-          <button type="button" data-r="meh" aria-pressed="false" aria-label="웬만하면 안 시킬래요">글쎄</button>
-          <button type="button" data-r="no" aria-pressed="false" aria-label="안 시킬래요">안 시킴</button>
+          <button type="button" data-r="must" aria-pressed="false">단골</button>
+          <button type="button" data-r="yes" aria-pressed="false">재주문</button>
+          <button type="button" data-r="maybe" aria-pressed="false">보류</button>
+          <button type="button" data-r="meh" aria-pressed="false">애매</button>
+          <button type="button" data-r="no" aria-pressed="false">최악</button>
         </div>
-        <div class="seg-end"><span>꼭 또 시킬래요</span><span>다신 안 시켜요</span></div>
+        
       </div>
       <label>한줄평<textarea id="o-memo" placeholder="양, 맛, 배달 시간, 포장 상태 등"></textarea></label>
     </div>
@@ -256,14 +256,14 @@ legend{font-size:14px;color:var(--mute);padding:0 6px}
         <label>가게 링크<input id="s-url" type="url" placeholder="https://"></label>
         <label>종류<select id="s-cat"></select></label>
       </div>
-      <label>재주문 여부
+      <label>가게 평가
         <select id="s-status">
           <option value="">자동 (최근 주문 기준)</option>
-          <option value="must">무조건 또 시킬래요</option>
-          <option value="yes">또 시킬래요</option>
-          <option value="maybe">고민 중</option>
-          <option value="meh">웬만하면 안 시킬래요</option>
-          <option value="no">안 시킬래요 (추천에서 빼기)</option>
+          <option value="must">단골</option>
+          <option value="yes">재주문</option>
+          <option value="maybe">보류</option>
+          <option value="meh">애매</option>
+          <option value="no">최악 (추천에서 빼기)</option>
         </select>
       </label>
       <p class="hint" id="s-auto"></p>
@@ -283,7 +283,7 @@ legend{font-size:14px;color:var(--mute);padding:0 6px}
   <div class="db">
     <div class="chips" id="pk-cats"></div>
     <div class="pick" id="pk-out"></div>
-    <p class="hint">‘안 시킬래요’ 가게는 빼고, 평점이 높을수록 잘 뽑히며 ‘고민 중’ 가게는 덜 나옵니다.</p>
+    <p class="hint">‘최악’ 가게는 빼고, 평점이 높을수록 잘 뽑히며 ‘보류’, ‘애매’ 가게는 덜 나옵니다.</p>
   </div>
   <div class="df"><span class="sp"></span><button type="button" id="pk-again" class="yolk">다시 뽑기</button></div>
 </dialog>
@@ -341,8 +341,8 @@ function guessCat(...texts){
 }
 /* 재주문 의사 5단계. 예전 3단계(yes·maybe·no) 기록도 같은 값으로 그대로 읽힘 */
 const RE_KEYS=['must','yes','maybe','meh','no'];
-const RE={must:'무조건 또 시킬래요',yes:'또 시킬래요',maybe:'고민 중',meh:'웬만하면 안 시킬래요',no:'안 시킬래요'};
-const REB={must:'재주문 ◎',yes:'재주문 O',maybe:'고민 중',meh:'재주문 △',no:'재주문 X'};
+const RE={must:'단골',yes:'재주문',maybe:'보류',meh:'애매',no:'최악'};
+const REB=RE;
 const sugg=r=>r>=5?'must':r===4?'yes':r===3?'maybe':r===2?'meh':r?'no':'';
 const platOf=u=>{u=String(u||'').toLowerCase();return u.includes('baemin')?'baemin':u.includes('coupang')?'coupang':u.includes('ddangyo')?'ddangyo':'etc'};
 
@@ -512,7 +512,7 @@ function renderStats(ix){
     <section><h2>월별 지출</h2>${ms.map((x,i)=>`<div class="bar${i===5?' cur':''}"><span>${Number(x.m.slice(5))}월</span><i style="width:${x.s/mx*100}%"></i><em>${won(x.s)} · ${x.n}회</em></div>`).join('')}
       <p class="hint" style="margin-top:10px">전체 ${all.length}회 · 평균 ${won(all.reduce((a,o)=>a+(Number(o.total)||0),0)/all.length)}${rated.length?` · 평균 평점 ★ ${(rated.reduce((a,o)=>a+o.rating,0)/rated.length).toFixed(1)}`:''}</p></section>
     <section><h2>많이 시킨 가게</h2>${top.map(v=>`<div class="bar"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(v.s.name)}</span><i style="width:${v.x.count/tmx*100}%"></i><em>${v.x.count}회${v.x.avg?` · ★${v.x.avg.toFixed(1)}`:''}</em></div>`).join('')}</section>
-    <section><h2>재주문 판단</h2>${RE_KEYS.map(k=>`<div class="bar"><span>${REB[k]}</span><i style="width:${rc[k]/rt*100}%;background:${k==='must'?'var(--red)':k==='yes'?'var(--yolk)':k==='no'?'var(--ink)':'var(--mute)'}${k==='meh'?';opacity:.5':''}"></i><em>${rc[k]}곳</em></div>`).join('')}</section>
+    <section><h2>가게 평가</h2>${RE_KEYS.map(k=>`<div class="bar"><span>${REB[k]}</span><i style="width:${rc[k]/rt*100}%;background:${k==='must'?'var(--red)':k==='yes'?'var(--yolk)':k==='no'?'var(--ink)':'var(--mute)'}${k==='meh'?';opacity:.5':''}"></i><em>${rc[k]}곳</em></div>`).join('')}</section>
     <section><h2>종류별</h2>${cl.map(([c,n])=>`<div class="bar"><span>${esc(c)}</span><i style="width:${n/cmx*100}%"></i><em>${n}회</em></div>`).join('')}</section>
     <section><h2>플랫폼별</h2>${Object.entries(pc).sort((a,b)=>b[1]-a[1]).map(([p,n])=>`<div class="bar"><span>${esc((PLAT[p]||PLAT.etc).n)}</span><i style="width:${n/all.length*100}%;background:${(PLAT[p]||PLAT.etc).c}"></i><em>${Math.round(n/all.length*100)}% · ${n}회</em></div>`).join('')}</section>
   </div>`;
@@ -658,7 +658,7 @@ function renderStoreOrders(ix){
   const l=sortedOrders().filter(o=>o.storeId===editStore);
   $('#s-orders').innerHTML=l.length?l.map(o=>orderRow(o,false)).join(''):'<p class="hint">아직 주문 기록이 없어요.</p>';
   const x=(ix||index()).get(editStore);
-  $('#s-auto').textContent=x?.auto?`자동으로 두면 지금은 ‘${RE[x.auto]}’로 봐요 (가장 최근 주문의 판단${x.last?.reorder?'':'·평점'} 기준).`:'자동으로 두면 최근 주문에서 고른 재주문 여부를 따라갑니다.';
+  $('#s-auto').textContent=x?.auto?`자동으로 두면 지금 평가는 ‘${RE[x.auto]}’입니다 (가장 최근 주문의 판단${x.last?.reorder?'':'·평점'} 기준).`:'자동으로 두면 최근 주문에서 고른 평가를 따라갑니다.';
   hydrate($('#s-orders'));
 }
 function openStore(id){
@@ -732,7 +732,7 @@ async function readShots(list){
       items:Array.isArray(r.items)&&r.items.length?r.items.map(i=>({name:String(i?.name||'').slice(0,80),price:Number(i?.price)||0})):cur.items,
       fee:Number(r.fee)||0,total:Number(r.total)||0,totalTouched:!!Number(r.total),reorder:reoTouched?reo:''},{edit:!!editOrder,keepPhotos:true,keepMsg:true});
     autoCat(String(r.category||''));
-    msg.textContent=`${files.length}장에서 읽어왔어요. 내용을 확인하고 평점과 재주문 여부를 고른 뒤 저장하세요.`;
+    msg.textContent=`${files.length}장에서 읽어왔어요. 내용을 확인하고 별점과 평가를 고른 뒤 저장하세요.`;
   }catch(e){msg.textContent=e?.code==='rate_limited'?'잠시 후 다시 시도해주세요.':e?.code==='not_granted'?'스크린샷 읽기 권한이 없어요.':'스크린샷을 읽지 못했어요. 직접 입력해주세요.'}
   $('#o-shot').value='';
 }
@@ -808,7 +808,7 @@ $('#bk-copy').onclick=async()=>{try{await navigator.clipboard.writeText(backupTe
 $('#bk-file').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backupText()],{type:'application/json'}));a.download=`배달기록-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 $('#bk-imp').onclick=importBackup;
 
-addEventListener('claude:export',e=>e.detail.setRows('#list',sortedOrders().map(o=>{const s=stores.get(o.storeId)||{};return{'날짜':o.date,'가게':s.name||'','플랫폼':(PLAT[s.platform]||PLAT.etc).n,'종류':s.category||'','메뉴':(o.items||[]).map(i=>i.name+(i.price?` ${i.price}원`:'')+(i.rating?` ★${i.rating}`:'')).join(', '),'배달비':o.fee||0,'총액':o.total||0,'평점':o.rating||'','재주문':RE[o.reorder]||'','사진':(o.photos||[]).length,'한줄평':o.memo||'','가게 링크':s.url||''}})));
+addEventListener('claude:export',e=>e.detail.setRows('#list',sortedOrders().map(o=>{const s=stores.get(o.storeId)||{};return{'날짜':o.date,'가게':s.name||'','플랫폼':(PLAT[s.platform]||PLAT.etc).n,'종류':s.category||'','메뉴':(o.items||[]).map(i=>i.name+(i.price?` ${i.price}원`:'')+(i.rating?` ★${i.rating}`:'')).join(', '),'배달비':o.fee||0,'총액':o.total||0,'평점':o.rating||'','평가':RE[o.reorder]||'','사진':(o.photos||[]).length,'한줄평':o.memo||'','가게 링크':s.url||''}})));
 
 /* ---------- reload-safe draft (Claude version) ---------- */
 function snap(){window.claude?.hot?.snapshot?.(()=>({draft:$('#od').open?{...readOrder(),photos:photos.filter(p=>p.id).map(p=>p.id),editId:editOrder}:null}))}

@@ -175,7 +175,7 @@ legend{font-size:14px;color:var(--mute);padding:0 6px}
       <option value="all">평가: 전체</option>
       <option value="must">단골</option>
       <option value="yes">재주문</option>
-      <option value="maybe">보류</option>
+      <option value="maybe">중간</option>
       <option value="meh">애매</option>
       <option value="no">최악</option>
     </select>
@@ -227,7 +227,7 @@ legend{font-size:14px;color:var(--mute);padding:0 6px}
         <div class="seg" id="o-reo">
           <button type="button" data-r="must" aria-pressed="false">단골</button>
           <button type="button" data-r="yes" aria-pressed="false">재주문</button>
-          <button type="button" data-r="maybe" aria-pressed="false">보류</button>
+          <button type="button" data-r="maybe" aria-pressed="false">중간</button>
           <button type="button" data-r="meh" aria-pressed="false">애매</button>
           <button type="button" data-r="no" aria-pressed="false">최악</button>
         </div>
@@ -261,7 +261,7 @@ legend{font-size:14px;color:var(--mute);padding:0 6px}
           <option value="">자동 (최근 주문 기준)</option>
           <option value="must">단골</option>
           <option value="yes">재주문</option>
-          <option value="maybe">보류</option>
+          <option value="maybe">중간</option>
           <option value="meh">애매</option>
           <option value="no">최악 (추천에서 빼기)</option>
         </select>
@@ -283,7 +283,7 @@ legend{font-size:14px;color:var(--mute);padding:0 6px}
   <div class="db">
     <div class="chips" id="pk-cats"></div>
     <div class="pick" id="pk-out"></div>
-    <p class="hint">‘최악’ 가게는 빼고, 평점이 높을수록 잘 뽑히며 ‘보류’, ‘애매’ 가게는 덜 나옵니다.</p>
+    <p class="hint">‘최악’ 가게는 빼고, 평점이 높을수록 잘 뽑히며 ‘중간’, ‘애매’ 가게는 덜 나옵니다.</p>
   </div>
   <div class="df"><span class="sp"></span><button type="button" id="pk-again" class="yolk">다시 뽑기</button></div>
 </dialog>
@@ -341,7 +341,7 @@ function guessCat(...texts){
 }
 /* 재주문 의사 5단계. 예전 3단계(yes·maybe·no) 기록도 같은 값으로 그대로 읽힘 */
 const RE_KEYS=['must','yes','maybe','meh','no'];
-const RE={must:'단골',yes:'재주문',maybe:'보류',meh:'애매',no:'최악'};
+const RE={must:'단골',yes:'재주문',maybe:'중간',meh:'애매',no:'최악'};
 const REB=RE;
 const sugg=r=>r>=5?'must':r===4?'yes':r===3?'maybe':r===2?'meh':r?'no':'';
 const platOf=u=>{u=String(u||'').toLowerCase();return u.includes('baemin')?'baemin':u.includes('coupang')?'coupang':u.includes('ddangyo')?'ddangyo':'etc'};
